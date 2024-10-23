@@ -1,7 +1,17 @@
 <?php
 
+function sanitizeInput($input) {
+
+    $input = strip_tags($input);
+    $input = preg_replace('/[^\x20-\x7E]/', '', $input);
+    $input = str_replace(["'", '"', '`'], '', $input);
+    $input = htmlspecialchars($input, ENT_QUOTES, 'UTF-8');
+    return trim($input);
+    
+}
+
 $postcodein = $_GET["postcode"];
-$postcode = filter_var($postcodein, FILTER_SANITIZE_STRING, FILTER_FLAG_STRIP_HIGH);
+$postcode = sanitizeInput($postcodein);
 
 function formatDate($dateString) {
     $dateObject = new DateTime($dateString);
