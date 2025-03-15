@@ -50,16 +50,17 @@ function checkPosten($postcode) {
     preg_match('/"serviceUrl":"([^"]*)"/', $start_response, $serviceUrlMatches);
     $serviceUrl = $serviceUrlMatches[1];
 
-    preg_match('/"apiKey":"([^"]*)"/', $start_response, $apiKeyMatches);
-    $apiKey = $apiKeyMatches[1];
+    // apiKey removed from Posten API
+    //preg_match('/"apiKey":"([^"]*)"/', $start_response, $apiKeyMatches);
+    //$apiKey = $apiKeyMatches[1];
 
     // Check post code and delivery days
     $headers1 = [
         "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36",
-        "kp-api-token: " . $apiKey
+        //"kp-api-token: " . $apiKey
     ];
 
-    $checkpostcode_url = $serviceUrl . "?postalCode=" . $postcode;
+    $checkpostcode_url = "https://www.posten.no/" . $serviceUrl . "?postalCode=" . $postcode;
     $checkpostcode_payload = [];
 
     curl_setopt($session, CURLOPT_URL, $checkpostcode_url);
