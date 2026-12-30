@@ -1,13 +1,36 @@
 <?php
 
-function sanitizeInput($input) {
+function sanitizeInput($input, $multiline = false) {
 
-    $input = strip_tags($input);
-    $input = preg_replace('/[^\x20-\x7E]/', '', $input);
-    $input = str_replace(["'", '"', '`'], '', $input);
-    $input = htmlspecialchars($input, ENT_QUOTES, 'UTF-8');
+    // Several lines: one kind of line break, "\n", before anything is removed
+    if ($multiline) {
+        $input = str_replace(["\r\n", "\r"], "\n", $input);
+    }
+
+    $tag   = '/<[a-z\/!?][^<>]*>/i';
+    $input = preg_replace($tag, '', $input);
+    if (preg_match($tag, $input)) {
+        $input = strip_tags($input);
+    }
+
+    // Combine "e" + separate accent into a single "é" (requires the intl extension)
+    if (class_exists('Normalizer')) {
+        $input = Normalizer::normalize($input, Normalizer::FORM_C) ?: $input;
+    }
+
+    // Printable ASCII + all Latin-script letters (é, ä, ö, ü, ñ, æ, ø, å ...), and "\n" when the text has several lines
+    $keep  = $multiline ? '\x20-\x7E\n\p{Latin}' : '\x20-\x7E\p{Latin}';
+    $input = preg_replace('/[^' . $keep . ']/u', '', $input) ?? '';
+    // Quotes and backslash: nothing left that can break out of a quoted SQL string
+    $input = str_replace(["'", '"', '`', '\\'], '', $input);
     return trim($input);
-    
+
+}
+
+function escapeHTMLoutput($text): string {
+
+    return htmlspecialchars((string)$text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
 }
 
 $postcodein = $_GET["postcode"];
@@ -64,7 +87,7 @@ function checkPosten($postcode) {
         //"kp-api-token: " . $apiKey
     ];
 
-    $checkpostcode_url = "https://www.posten.no/" . $serviceUrl . "?postalCode=" . $postcode;
+    $checkpostcode_url = "https://www.posten.no/" . $serviceUrl . "?postalCode=" . rawurlencode($postcode);
     $checkpostcode_payload = [];
 
     curl_setopt($session, CURLOPT_URL, $checkpostcode_url);
@@ -77,7 +100,7 @@ function checkPosten($postcode) {
     if ($httpCode == 200) {
         //echo "Response code is 200. Success!";
     } else {
-        echo "Error: " . $httpCode . " when attempting to connect to " . $checkpostcode_url;
+        echo "Error: " . $httpCode . " when attempting to connect to " . escapeHTMLoutput($checkpostcode_url);
         exit;
     }
     
