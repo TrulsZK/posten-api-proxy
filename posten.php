@@ -47,8 +47,12 @@ function checkPosten($postcode) {
         exit;
     }
 
-    preg_match('/"serviceUrl":"([^"]*)"/', $start_response, $serviceUrlMatches);
-    $serviceUrl = $serviceUrlMatches[1];
+    // The closing quote right after "delivery-days" excludes "delivery-days-pip" (packages)
+    if (!preg_match('/"serviceUrl":"([^"]*\/delivery-days)"/', $start_response, $serviceUrlMatches)) {
+        echo "Error: serviceUrl for letter delivery not found on " . $start_url;
+        exit;
+    }
+    $serviceUrl = ltrim($serviceUrlMatches[1], '/');
 
     // apiKey removed from Posten API
     //preg_match('/"apiKey":"([^"]*)"/', $start_response, $apiKeyMatches);
